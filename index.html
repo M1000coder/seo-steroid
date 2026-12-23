@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'">
+<title>SEO Steroid — Local SEO Audit Engine</title>
+<meta name="description" content="Free local-first SEO audit: title, meta, headings, keywords, readability, schema generator and score. No account, no tracking.">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#101828;--mut:#5b6b82;--line:#dbe3ef;--acc:#0b7a55;--acc2:#2563eb;--warn:#b45309;--bad:#b42318;--good:#067647;--chip:#eef4ff}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1220;--card:#141d30;--ink:#eef2f8;--mut:#9fb0c7;--line:#26334d;--chip:#1c2a44}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+a{color:var(--acc2)}button,input,select,textarea{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+header{padding:28px 20px 8px;max-width:1240px;margin:auto}
+.hero{display:grid;grid-template-columns:1.2fr .8fr;gap:20px;align-items:center}
+h1{font-size:clamp(2rem,5vw,3.4rem);margin:.1em 0;line-height:1.05}.tag{color:var(--mut);font-size:1.1rem}
+.pill{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.85rem;margin:2px}
+main{max-width:1240px;margin:auto;padding:16px 20px 60px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+label{display:block;font-weight:650;margin:12px 0 4px}input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:90px}textarea.big{min-height:220px;font-family:ui-monospace,monospace;font-size:.9rem}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:700;margin:4px 4px 4px 0}
+.btn2{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-weight:650;margin:4px 4px 4px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>.btn,.row>.btn2{flex:0 1 auto}
+.score{font-size:4rem;font-weight:900;line-height:1}.bar{height:12px;background:var(--chip);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+.check{border-left:5px solid var(--line);padding:8px 12px;margin:8px 0;background:var(--bg);border-radius:0 10px 10px 0}
+.pass{border-color:var(--good)}.warn{border-color:var(--warn)}.fail{border-color:var(--bad)}
+.badge{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em}.pass .badge{color:var(--good)}.warn .badge{color:var(--warn)}.fail .badge{color:var(--bad)}
+table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid var(--line);padding:7px;text-align:left}
+.serp{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff;color:#202124;max-width:640px}
+.serp .u{color:#006621;font-size:.9rem}.serp .t{color:#1a0dab;font-size:1.25rem}.serp .d{color:#4d5156}
+.serp.mobile{max-width:380px}pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);padding:14px;border-radius:12px;overflow:auto}
+.mut{color:var(--mut)}.small{font-size:.9rem}details{margin:8px 0}summary{cursor:pointer;font-weight:700}
+@media(max-width:820px){.grid,.hero{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <span class="pill">Free forever · MIT</span><span class="pill">Local-first</span><span class="pill">No account</span><span class="pill">No tracking</span>
+ <div class="hero"><div>
+  <h1>SEO Steroid</h1>
+  <p class="tag"><strong>Problem:</strong> SEO audits hide behind paywalls, accounts and uploads of your draft. <strong>Result:</strong> paste a page, get a scored audit with exact fixes — entirely in your browser. <strong>Try it:</strong> load the sample, then paste your own HTML.</p>
+  <button class="btn" id="sampleBtn">▶ Try the sample audit</button>
+  <button class="btn2" id="auditBtn">Run audit</button>
+ </div><div class="card" aria-live="polite"><div class="mut">Overall score</div><div class="score" id="scoreNum">—</div><div class="bar" role="progressbar" aria-label="SEO score" aria-valuemin="0" aria-valuemax="100" id="scoreBar"><i style="width:0%"></i></div><p id="scoreVerdict" class="mut">Run an audit to see your score.</p><div id="catScores"></div></div></div>
+</header>
+<main>
+<section class="grid" aria-label="Page input">
+ <div class="card"><h2>1 · Your page</h2>
+  <label for="url">Page URL</label><input id="url" placeholder="https://example.com/best-running-shoes" autocomplete="off">
+  <label for="title">Title tag <span class="mut small" id="titleCount"></span></label><input id="title" maxlength="300">
+  <label for="meta">Meta description <span class="mut small" id="metaCount"></span></label><textarea id="meta"></textarea>
+  <div class="row"><div><label for="keyword">Target keyword</label><input id="keyword" placeholder="best running shoes"></div>
+  <div><label for="lang">Content language</label><select id="lang"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="de">Deutsch</option></select></div></div>
+  <label for="ogImage">Social image URL (optional, never fetched)</label><input id="ogImage" placeholder="https://…/cover.jpg">
+ </div>
+ <div class="card"><h2>2 · Body — HTML, Markdown or plain text</h2>
+  <label for="body">Paste the page body (headings, links and images are parsed locally)</label>
+  <textarea id="body" class="big" placeholder="&lt;h1&gt;…&lt;/h1&gt;  or  # Heading"></textarea>
+  <div class="row"><button class="btn" id="auditBtn2">Audit now</button><button class="btn2" id="clearBtn">Clear</button></div>
+  <p class="small mut">Nothing is uploaded. There are no network calls in this file (CSP <code>connect-src 'none'</code>).</p>
+ </div>
+</section>
+
+<section class="card"><h2>Search-result preview</h2>
+ <div class="row" role="group" aria-label="Preview device"><button class="btn2" data-dev="desktop">Desktop</button><button class="btn2" data-dev="mobile">Mobile</button></div>
+ <div class="serp" id="serp" style="margin-top:12px"><div class="u" id="serpUrl">example.com</div><div class="t" id="serpTitle">Your title</div><div class="d" id="serpDesc">Your meta description will appear here.</div></div>
+ <p class="small mut" id="serpNote"></p>
+</section>
+
+<section class="grid">
+ <div class="card"><h2>Checks &amp; exact fixes</h2><div id="checks"><p class="mut">No audit yet.</p></div></div>
+ <div>
+  <div class="card"><h2>Content intelligence</h2><div id="stats"><p class="mut">Word count, readability, keyword density and heading outline appear here.</p></div></div>
+  <div class="card"><h2>Keyword opportunities in your text</h2><p class="small mut">Most frequent meaningful phrases — candidates for sub-headings, internal-link anchors and FAQ questions.</p><div id="ngrams"></div></div>
+ </div>
+</section>
+
+<section class="card"><h2>Title &amp; meta generator</h2>
+ <div class="row"><div><label for="topic">Topic</label><input id="topic" placeholder="trail running for beginners"></div>
+ <div><label for="audience">Audience</label><input id="audience" placeholder="beginners"></div>
+ <div><label for="year">Year</label><input id="year" inputmode="numeric"></div></div>
+ <button class="btn" id="genMetaBtn">Generate options</button><div id="metaOptions"></div>
+</section>
+
+<section class="card"><h2>Schema (JSON-LD) generator</h2>
+ <div class="row"><div><label for="schemaType">Type</label><select id="schemaType"><option>Article</option><option>FAQPage</option><option>HowTo</option><option>Product</option><option>LocalBusiness</option><option>BreadcrumbList</option></select></div>
+ <div><label for="schemaName">Name / headline</label><input id="schemaName"></div>
+ <div><label for="schemaAuthor">Author / brand / business</label><input id="schemaAuthor"></div></div>
+ <label for="schemaExtra">Details — FAQ: one “Question | Answer” per line · HowTo: one step per line · Product: price e.g. <code>49.99 EUR</code> · Breadcrumb: “Home | https://…” per line</label>
+ <textarea id="schemaExtra"></textarea>
+ <div class="row"><button class="btn" id="genSchemaBtn">Generate JSON-LD</button><button class="btn2" id="copySchemaBtn">Copy</button><button class="btn2" id="dlSchemaBtn">Download .json</button></div>
+ <pre id="schemaOut" aria-live="polite">Generated structured data appears here. Validate it in Google's Rich Results Test before publishing.</pre>
+</section>
+
+<section class="card"><h2>History, report &amp; backup</h2>
+ <div class="row"><button class="btn2" id="saveSnapBtn">Save snapshot</button><button class="btn2" id="exportBtn">Export project JSON</button>
+ <label class="btn2" style="flex:0 1 auto">Import JSON<input type="file" id="importFile" accept="application/json" hidden></label>
+ <button class="btn2" id="reportBtn">Download report (.md)</button><button class="btn2" id="copyReportBtn">Copy report</button></div>
+ <div id="history"></div><p class="small mut" id="status" role="status"></p>
+</section>
+<footer class="mut small">SEO Steroid is an original, independent tool. It estimates on-page quality from what you paste; it cannot see rankings, backlinks, Core Web Vitals or competitors. See <code>docs/PARITY_AND_LIMITS.md</code>.</footer>
+</main>
+
+<script id="core">
+"use strict";
+/* Pure engine — no DOM, unit-tested from tests/test.mjs by extraction. */
+const STOP=new Set("the a an and or of to in for on with is are be this that it as at by from your you our we can how what why when les des une un et ou de du la le en pour sur avec est sont dans que qui au aux ce cette vos votre nous vous par pas plus el los las una uno y o en para con es son del al der die das und oder von zu in für mit ist sind den dem ein eine".split(" "));
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const words=s=>norm(s).match(/[a-z0-9][a-z0-9'-]*/g)||[];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function stripHtml(html){
+  return String(html||"").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ")
+    .replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">")
+    .replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/\s+/g," ").trim();
+}
+function parseHeadings(body){
+  const out=[];const s=String(body||"");
+  for(const m of s.matchAll(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi))out.push({level:+m[1],text:stripHtml(m[2])});
+  if(!out.length)for(const line of s.split(/\n/)){const m=line.match(/^(#{1,6})\s+(.+)/);if(m)out.push({level:m[1].length,text:m[2].trim()});}
+  return out;
+}
+function parseLinks(body,url){
+  const links=[];let host="";try{host=new URL(url).hostname}catch(e){}
+  for(const m of String(body||"").matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)){
+    const href=m[1];let internal=href.startsWith("/")||href.startsWith("#")||href.startsWith(".");
+    try{internal=internal||new URL(href).hostname===host}catch(e){}
+    links.push({href,text:stripHtml(m[2]),internal});
+  }
+  for(const m of String(body||"").matchAll(/\[([^\]]+)\]\(([^)]+)\)/g))links.push({href:m[2],text:m[1],internal:m[2].startsWith("/")||m[2].startsWith("#")});
+  return links;
+}
+function parseImages(body){
+  const imgs=[];
+  for(const m of String(body||"").matchAll(/<img([^>]*)>/gi)){
+    const alt=(m[1].match(/alt=["']([^"']*)["']/i)||[])[1];
+    imgs.push({alt:alt===undefined?null:alt});
+  }
+  for(const m of String(body||"").matchAll(/!\[([^\]]*)\]\([^)]+\)/g))imgs.push({alt:m[1]});
+  return imgs;
+}
+function syllables(w){
+  w=norm(w).replace(/[^a-z]/g,"");if(!w)return 0;if(w.length<=3)return 1;
+  const groups=w.replace(/e$/,"").match(/[aeiouy]+/g);return Math.max(1,groups?groups.length:1);
+}
+function readability(text){
+  const ws=words(text);const sentences=String(text||"").split(/[.!?…]+/).filter(s=>words(s).length>2);
+  if(!ws.length||!sentences.length)return{flesch:0,grade:0,avgSentence:0,avgSyllables:0,sentences:0};
+  const syl=ws.reduce((a,w)=>a+syllables(w),0);
+  const asl=ws.length/sentences.length,asw=syl/ws.length;
+  const flesch=Math.round(Math.max(0,Math.min(100,206.835-1.015*asl-84.6*asw)));
+  const grade=Math.round((0.39*asl+11.8*asw-15.59)*10)/10;
+  return{flesch,grade,avgSentence:Math.round(asl*10)/10,avgSyllables:Math.round(asw*100)/100,sentences:sentences.length};
+}
+function keywordStats(text,keyword){
+  const kw=norm(keyword).trim();const ws=words(text);
+  if(!kw||!ws.length)return{count:0,density:0,words:ws.length};
+  const hay=" "+norm(text).replace(/[^a-z0-9]+/g," ")+" ";
+  const needle=" "+kw.replace(/[^a-z0-9]+/g," ").trim()+" ";
+  let count=0,i=0;while((i=hay.indexOf(needle,i))>=0){count++;i+=needle.length-1;}
+  const kwWords=words(kw).length||1;
+  return{count,density:Math.round(count*kwWords/ws.length*1000)/10,words:ws.length};
+}
+function ngrams(text,n,top){
+  const ws=words(text).filter(w=>w.length>2&&!STOP.has(w));const map=new Map();
+  for(let i=0;i+n<=ws.length;i++){const g=ws.slice(i,i+n).join(" ");map.set(g,(map.get(g)||0)+1);}
+  return[...map.entries()].filter(([,c])=>c>1).sort((a,b)=>b[1]-a[1]).slice(0,top||10).map(([phrase,count])=>({phrase,count}));
+}
+function pixelWidth(s){ // rough Arial-like estimate at 20px, for SERP truncation warnings
+  let w=0;for(const c of String(s||""))w+=/[iljtf.,:;| ]/.test(c)?5:/[mwMW]/.test(c)?17:/[A-Z]/.test(c)?13:10;return w;
+}
+function audit(p){
+  const checks=[];const add=(cat,status,label,fix,pts)=>checks.push({cat,status,label,fix,pts,max:pts});
+  const title=(p.title||"").trim(),meta=(p.meta||"").trim(),kw=(p.keyword||"").trim();
+  const headings=parseHeadings(p.body),links=parseLinks(p.body,p.url),images=parseImages(p.body);
+  const text=stripHtml(String(p.body||"").replace(/^#{1,6}\s+/gm,""));
+  const ks=keywordStats(text,kw),read=readability(text);
+  const has=(hay)=>kw&&norm(hay).includes(norm(kw));
+  // Title (20)
+  if(!title)add("Title","fail","No title tag","Add a unique 50–60 character title containing the target keyword.",8);
+  else if(title.length>=30&&title.length<=60)add("Title","pass",`Title length ${title.length} chars (~${pixelWidth(title)}px)`,"Ideal range. Keep it unique per page.",8);
+  else add("Title","warn",`Title length ${title.length} chars (~${pixelWidth(title)}px)`,title.length<30?"Too short — add benefit, audience or year.":"Over ~60 chars / 580px it truncates in results; move the keyword earlier.",5);
+  if(kw)add("Title",has(title)?"pass":"fail",has(title)?"Keyword in title":"Keyword missing from title","Put the exact target keyword near the start of the title.",has(title)?7:0),checks[checks.length-1].max=7;
+  add("Title",/\d|how|best|guide|free|top|comment|meilleur|guide/i.test(title)?"pass":"warn","Title has a hook (number / how / best / guide)","Numbers and clear promises raise click-through; avoid clickbait you can't deliver.",/\d|how|best|guide|free|top/i.test(title)?5:2),checks[checks.length-1].max=5;
+  // Meta (15)
+  if(!meta)add("Meta","fail","No meta description","Write 140–160 chars: keyword + benefit + call to action.",7);
+  else if(meta.length>=120&&meta.length<=165)add("Meta","pass",`Meta length ${meta.length} chars`,"In the sweet spot for desktop and mobile snippets.",7);
+  else add("Meta","warn",`Meta length ${meta.length} chars`,meta.length<120?"Too short — you are wasting snippet space.":"Too long — it will be cut; front-load the message.",4);
+  if(kw)add("Meta",has(meta)?"pass":"warn",has(meta)?"Keyword in meta (bolded in results)":"Keyword missing from meta","Include the keyword naturally once.",has(meta)?4:1),checks[checks.length-1].max=4;
+  add("Meta",/(discover|learn|get|start|try|see|découvrez|apprenez|commencez)/i.test(meta)?"pass":"warn","Meta has a call to action","End with a verb: Discover, Learn, Start, Compare…",/(discover|learn|get|start|try|see)/i.test(meta)?4:1),checks[checks.length-1].max=4;
+  // Headings (15)
+  const h1=headings.filter(h=>h.level===1);
+  add("Headings",h1.length===1?"pass":"fail",`${h1.length} H1 heading(s)`,"Exactly one H1, matching search intent and containing the keyword.",h1.length===1?6:0),checks[checks.length-1].max=6;
+  const subs=headings.filter(h=>h.level>=2).length;
+  add("Headings",subs>=3?"pass":subs>=1?"warn":"fail",`${subs} sub-heading(s) (H2+)`,"Break content into scannable H2/H3 sections, one idea each.",subs>=3?5:subs>=1?3:0),checks[checks.length-1].max=5;
+  let skip=false;for(let i=1;i<headings.length;i++)if(headings[i].level>headings[i-1].level+1)skip=true;
+  add("Headings",skip?"warn":"pass",skip?"Heading levels skip (e.g. H2 → H4)":"Heading hierarchy is clean","Never skip a level; it confuses readers and assistive tech.",skip?1:4),checks[checks.length-1].max=4;
+  // Content (25)
+  const wc=ks.words;
+  add("Content",wc>=800?"pass":wc>=300?"warn":"fail",`${wc} words of body text`,wc>=800?"Substantial depth.":wc>=300?"Thin for competitive topics — expand with examples, steps and FAQ.":"Very thin — search engines have little to rank.",wc>=800?8:wc>=300?5:1),checks[checks.length-1].max=8;
+  if(kw){
+    const d=ks.density;
+    add("Content",d>=0.5&&d<=2.5?"pass":d>2.5?"warn":"fail",`Keyword "${kw}" ×${ks.count} (${d}% density)`,d>2.5?"Over-optimised — replace repeats with synonyms and pronouns.":d>=0.5?"Natural density.":"Mention the keyword and close variants more, especially early.",d>=0.5&&d<=2.5?7:d>2.5?3:1),checks[checks.length-1].max=7;
+    const first100=words(text).slice(0,100).join(" ");
+    add("Content",has(first100)?"pass":"warn",has(first100)?"Keyword in first 100 words":"Keyword absent from opening","State the topic in the first paragraph — readers and crawlers decide fast.",has(first100)?5:1),checks[checks.length-1].max=5;
+  }
+  add("Content",read.flesch>=60?"pass":read.flesch>=45?"warn":"fail",`Readability Flesch ${read.flesch} (grade ~${read.grade}, ${read.avgSentence} words/sentence)`,"Aim Flesch ≥60: shorter sentences, plain words, one idea per paragraph.",read.flesch>=60?5:read.flesch>=45?3:1),checks[checks.length-1].max=5;
+  // Technical (15)
+  let urlOk=false,slug="";try{const u=new URL(p.url);urlOk=u.protocol==="https:";slug=u.pathname}catch(e){}
+  add("Technical",urlOk?"pass":"warn",urlOk?"HTTPS URL":"URL missing or not HTTPS","Serve over HTTPS; it is a ranking and trust signal.",urlOk?4:1),checks[checks.length-1].max=4;
+  if(kw)add("Technical",norm(slug).replace(/[-_/]/g," ").includes(norm(kw))?"pass":"warn","Keyword in URL slug","Short descriptive slug, e.g. /best-running-shoes/ — avoid changing established URLs without redirects.",norm(slug).replace(/[-_/]/g," ").includes(norm(kw))?4:1),checks[checks.length-1].max=4;
+  const noAlt=images.filter(i=>!i.alt||!i.alt.trim()).length;
+  add("Technical",images.length===0?"warn":noAlt===0?"pass":"fail",images.length===0?"No images found":`${images.length} image(s), ${noAlt} without alt text`,"Descriptive alt text helps image search and accessibility; never keyword-stuff it.",images.length&&noAlt===0?4:images.length?1:2),checks[checks.length-1].max=4;
+  const internal=links.filter(l=>l.internal).length,external=links.length-internal;
+  add("Technical",internal>=2?"pass":internal===1?"warn":"fail",`${internal} internal / ${external} external link(s)`,"Link to 2+ related pages with descriptive anchors; cite authoritative external sources.",internal>=2?3:internal===1?2:0),checks[checks.length-1].max=3;
+  // Social/schema (10)
+  add("Social",p.ogImage?"pass":"warn",p.ogImage?"Social image set":"No social (Open Graph) image","Add og:image 1200×630 so shares look intentional everywhere.",p.ogImage?5:1),checks[checks.length-1].max=5;
+  const hasSchema=/application\/ld\+json|schema\.org/i.test(p.body||"");
+  add("Social",hasSchema?"pass":"warn",hasSchema?"Structured data detected":"No structured data detected","Generate JSON-LD below (Article/FAQ/HowTo…) and paste it into the page head.",hasSchema?5:1),checks[checks.length-1].max=5;
+  const earned=checks.reduce((a,c)=>a+c.pts,0),max=checks.reduce((a,c)=>a+c.max,0);
+  const score=max?Math.round(earned/max*100):0;
+  const cats={};for(const c of checks){cats[c.cat]=cats[c.cat]||{earned:0,max:0};cats[c.cat].earned+=c.pts;cats[c.cat].max+=c.max;}
+  for(const k in cats)cats[k].score=Math.round(cats[k].earned/cats[k].max*100);
+  return{score,checks,cats,stats:{words:wc,headings,links:{internal,external,total:links.length},images:images.length,imagesNoAlt:noAlt,keyword:ks,readability:read,titlePx:pixelWidth(title)}};
+}
+function metaOptions(topic,audience,year){
+  const t=(topic||"your topic").trim(),a=(audience||"everyone").trim(),y=year||new Date().getFullYear();
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  return[
+    {title:`${cap(t)}: The Complete Guide for ${cap(a)} (${y})`,meta:`Discover ${t} step by step. Practical tips, common mistakes to avoid and a simple plan made for ${a}. Start learning today.`},
+    {title:`How to Master ${cap(t)} — 7 Proven Steps`,meta:`Learn ${t} without the overwhelm. Seven proven steps, real examples and checklists for ${a}. See what works and why.`},
+    {title:`${cap(t)} Explained: What ${cap(a)} Must Know`,meta:`Everything ${a} need to know about ${t}: key ideas, costs, timelines and expert tips in one clear, no-fluff guide.`},
+    {title:`Best ${cap(t)} Tips (${y}) — Avoid These 5 Mistakes`,meta:`Get better results with ${t}. Avoid the 5 mistakes most ${a} make and follow a tested, beginner-friendly method.`}
+  ].map(o=>({...o,titleLen:o.title.length,metaLen:o.meta.length}));
+}
+function buildSchema(type,f){
+  f=f||{};const lines=String(f.extra||"").split(/\n/).map(s=>s.trim()).filter(Boolean);
+  const base={"@context":"https://schema.org","@type":type};
+  if(type==="Article")return{...base,headline:f.name||"",author:{"@type":"Person",name:f.author||""},datePublished:f.date||new Date().toISOString().slice(0,10),description:f.description||""};
+  if(type==="FAQPage")return{...base,mainEntity:lines.map(l=>{const[q,...a]=l.split("|");return{"@type":"Question",name:(q||"").trim(),acceptedAnswer:{"@type":"Answer",text:a.join("|").trim()}};})};
+  if(type==="HowTo")return{...base,name:f.name||"",step:lines.map((l,i)=>({"@type":"HowToStep",position:i+1,name:l,text:l}))};
+  if(type==="Product"){const m=String(f.extra||"").match(/([\d.,]+)\s*([A-Z]{3})?/);return{...base,name:f.name||"",brand:{"@type":"Brand",name:f.author||""},offers:{"@type":"Offer",price:m?m[1].replace(",","."):"",priceCurrency:(m&&m[2])||"EUR",availability:"https://schema.org/InStock"}};}
+  if(type==="LocalBusiness")return{...base,name:f.name||f.author||"",address:lines[0]||"",telephone:lines[1]||""};
+  if(type==="BreadcrumbList")return{...base,itemListElement:lines.map((l,i)=>{const[name,...u]=l.split("|");return{"@type":"ListItem",position:i+1,name:(name||"").trim(),item:u.join("|").trim()};})};
+  return base;
+}
+function validateSchema(obj){
+  const errs=[];if(!obj||obj["@context"]!=="https://schema.org")errs.push("Missing schema.org context");
+  const t=obj&&obj["@type"];if(!t)errs.push("Missing @type");
+  if(t==="Article"&&!obj.headline)errs.push("Article needs a headline");
+  if(t==="FAQPage"&&(!obj.mainEntity||!obj.mainEntity.length||obj.mainEntity.some(q=>!q.name||!q.acceptedAnswer.text)))errs.push("Each FAQ needs Question | Answer");
+  if(t==="HowTo"&&(!obj.step||obj.step.length<2))errs.push("HowTo needs at least 2 steps");
+  if(t==="Product"&&(!obj.offers||!obj.offers.price))errs.push("Product needs a price like 49.99 EUR");
+  return errs;
+}
+function reportMarkdown(p,r){
+  let s=`# SEO audit — ${p.title||p.url||"Untitled"}\n\nScore: **${r.score}/100** · ${r.stats.words} words · Flesch ${r.stats.readability.flesch}\n\n| Category | Score |\n|---|---|\n`;
+  for(const k in r.cats)s+=`| ${k} | ${r.cats[k].score}/100 |\n`;
+  s+="\n## Checks\n\n";for(const c of r.checks)s+=`- ${c.status==="pass"?"✅":c.status==="warn"?"⚠️":"❌"} **${c.label}** — ${c.fix}\n`;
+  return s+"\n_Generated locally by SEO Steroid. On-page estimate only._\n";
+}
+const SEO_CORE={norm,words,esc,stripHtml,parseHeadings,parseLinks,parseImages,syllables,readability,keywordStats,ngrams,pixelWidth,audit,metaOptions,buildSchema,validateSchema,reportMarkdown};
+if(typeof module!=="undefined")module.exports=SEO_CORE;
+</script>
+
+<script>
+const $=id=>document.getElementById(id);
+const FIELDS=["url","title","meta","keyword","lang","ogImage","body","topic","audience","year","schemaType","schemaName","schemaAuthor","schemaExtra"];
+let state={history:[]};let lastResult=null,device="desktop";
+try{state=JSON.parse(localStorage.getItem("seo-steroid.v1")||'{"history":[]}')}catch(e){}
+function collect(){const p={};for(const f of FIELDS)p[f]=$(f).value;return p}
+function apply(p){for(const f of FIELDS)if(p&&p[f]!==undefined)$(f).value=p[f];refresh()}
+function save(){try{localStorage.setItem("seo-steroid.v1",JSON.stringify({...collect(),history:state.history}))}catch(e){$("status").textContent="Storage full — export a JSON backup."}}
+function refresh(){
+  const p=collect();
+  $("titleCount").textContent=`(${p.title.length}/60 chars)`;
+  $("metaCount").textContent=`(${p.meta.length}/160 chars)`;
+  let host="example.com";try{host=new URL(p.url).hostname+new URL(p.url).pathname}catch(e){}
+  $("serpUrl").textContent=host;$("serp").className="serp"+(device==="mobile"?" mobile":"");
+  const tLimit=device==="mobile"?55:60,dLimit=device==="mobile"?120:160;
+  $("serpTitle").textContent=(p.title||"Your title").slice(0,tLimit)+(p.title.length>tLimit?"…":"");
+  $("serpDesc").textContent=(p.meta||"Your meta description will appear here.").slice(0,dLimit)+(p.meta.length>dLimit?"…":"");
+  $("serpNote").textContent=p.title.length>tLimit||p.meta.length>dLimit?"⚠ Truncation shown — shorten the highlighted fields.":"Fits the "+device+" snippet.";
+  save();
+}
+function runAudit(){
+  const p=collect();lastResult=SEO_CORE.audit(p);const r=lastResult;
+  $("scoreNum").textContent=r.score;$("scoreBar").setAttribute("aria-valuenow",r.score);
+  $("scoreBar").firstElementChild.style.width=r.score+"%";
+  $("scoreVerdict").textContent=r.score>=80?"Strong on-page foundation — polish the warnings.":r.score>=55?"Solid start — the fixes below will move it.":"Needs work — start with the red checks, biggest points first.";
+  $("catScores").innerHTML=Object.entries(r.cats).map(([k,v])=>`<div class="row"><span>${SEO_CORE.esc(k)}</span><strong>${v.score}</strong></div><div class="bar"><i style="width:${v.score}%"></i></div>`).join("");
+  $("checks").innerHTML=r.checks.slice().sort((a,b)=>(b.max-b.pts)-(a.max-a.pts)).map(c=>`<div class="check ${c.status}"><span class="badge">${c.status}</span> <strong>${SEO_CORE.esc(c.label)}</strong> <span class="mut small">(${c.pts}/${c.max} · ${SEO_CORE.esc(c.cat)})</span><br><span class="small">${SEO_CORE.esc(c.fix)}</span></div>`).join("");
+  const s=r.stats;
+  $("stats").innerHTML=`<table><tr><th>Words</th><td>${s.words}</td><th>Flesch</th><td>${s.readability.flesch} (grade ${s.readability.grade})</td></tr>
+  <tr><th>Keyword</th><td>×${s.keyword.count} · ${s.keyword.density}%</td><th>Sentences</th><td>${s.readability.sentences} · avg ${s.readability.avgSentence} words</td></tr>
+  <tr><th>Links</th><td>${s.links.internal} internal / ${s.links.external} external</td><th>Images</th><td>${s.images} (${s.imagesNoAlt} missing alt)</td></tr></table>
+  <h3>Heading outline</h3>${s.headings.length?s.headings.map(h=>`<div style="margin-left:${(h.level-1)*18}px">H${h.level} · ${SEO_CORE.esc(h.text)}</div>`).join(""):'<p class="mut">No headings found.</p>'}`;
+  const grams=[...SEO_CORE.ngrams(SEO_CORE.stripHtml(p.body),2,8),...SEO_CORE.ngrams(SEO_CORE.stripHtml(p.body),3,5)];
+  $("ngrams").innerHTML=grams.length?grams.map(g=>`<span class="pill">${SEO_CORE.esc(g.phrase)} ×${g.count}</span>`).join(""):'<p class="mut">Add more body text to surface phrases.</p>';
+  refresh();
+}
+const SAMPLE={url:"https://example.com/best-running-shoes",title:"Best Running Shoes 2026: 9 Tested Picks for Every Runner",meta:"Discover the best running shoes of 2026, tested over 500 km. Compare cushioning, grip and price, and find your perfect pair today.",keyword:"best running shoes",ogImage:"https://example.com/cover.jpg",
+body:`<h1>Best Running Shoes of 2026</h1><p>The best running shoes protect your joints and make every run feel easier. We tested nine pairs over five hundred kilometres on road and trail. This guide explains cushioning, grip, fit and price in plain words. You will learn which shoe suits beginners, marathon runners and trail lovers.</p>
+<h2>How we tested running shoes</h2><p>Each pair ran at least fifty kilometres. We measured comfort, energy return and wear. Read our <a href="/shoe-size-guide">shoe size guide</a> and <a href="/marathon-plan">marathon training plan</a> before you buy. Independent lab data comes from <a href="https://example.org/lab">this research lab</a>.</p>
+<img src="shoes.jpg" alt="Nine best running shoes lined up on a track">
+<h2>Best running shoes for beginners</h2><p>Beginners need soft cushioning and a stable heel. A wide toe box prevents blisters. Start with short easy runs. Increase distance slowly each week. Good running shoes should disappear on your feet. If your toes touch the front, size up half a size.</p>
+<h3>What about trail running shoes?</h3><p>Trail shoes add deep lugs and a rock plate. They grip mud and gravel. Road shoes feel faster on pavement. Many runners own both. Choose by the surface you run most often.</p>
+<h2>Final verdict</h2><p>The best running shoes are the ones that fit your feet and your goals. Try them late in the day when feet swell. Walk, jog, and check heel slip. Your next personal record starts with comfortable feet.</p>`};
+$("sampleBtn").onclick=()=>{apply({...collect(),...SAMPLE});runAudit();$("status").textContent="Sample loaded — now replace it with your page."};
+$("auditBtn").onclick=$("auditBtn2").onclick=runAudit;
+$("clearBtn").onclick=()=>{apply(Object.fromEntries(FIELDS.map(f=>[f,""])));$("checks").innerHTML='<p class="mut">Cleared.</p>'};
+document.querySelectorAll("[data-dev]").forEach(b=>b.onclick=()=>{device=b.dataset.dev;refresh()});
+for(const f of FIELDS)$(f).addEventListener("input",refresh);
+$("year").value=new Date().getFullYear();
+$("genMetaBtn").onclick=()=>{
+  const opts=SEO_CORE.metaOptions($("topic").value||$("keyword").value,$("audience").value,$("year").value);
+  $("metaOptions").innerHTML=opts.map((o,i)=>`<div class="check pass"><strong>${SEO_CORE.esc(o.title)}</strong> <span class="mut small">${o.titleLen} chars</span><br>${SEO_CORE.esc(o.meta)} <span class="mut small">${o.metaLen} chars</span><br><button class="btn2" data-use="${i}">Use this</button></div>`).join("");
+  document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const o=opts[+b.dataset.use];$("title").value=o.title;$("meta").value=o.meta;refresh();runAudit()});
+};
+let schemaObj=null;
+$("genSchemaBtn").onclick=()=>{
+  schemaObj=SEO_CORE.buildSchema($("schemaType").value,{name:$("schemaName").value||$("title").value,author:$("schemaAuthor").value,extra:$("schemaExtra").value,description:$("meta").value});
+  const errs=SEO_CORE.validateSchema(schemaObj);
+  $("schemaOut").textContent=(errs.length?"⚠ "+errs.join("\n⚠ ")+"\n\n":"✓ Looks valid. Paste inside <head>:\n\n")+'<script type="application/ld+json">\n'+JSON.stringify(schemaObj,null,2)+"\n<\/script>";
+};
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:type||"text/plain"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$("copySchemaBtn").onclick=async()=>{await navigator.clipboard.writeText($("schemaOut").textContent);$("status").textContent="Schema copied."};
+$("dlSchemaBtn").onclick=()=>download("schema.json",JSON.stringify(schemaObj||{},null,2),"application/json");
+$("saveSnapBtn").onclick=()=>{if(!lastResult)runAudit();state.history.unshift({at:new Date().toISOString(),score:lastResult.score,title:$("title").value});state.history=state.history.slice(0,30);renderHistory();save()};
+function renderHistory(){$("history").innerHTML=state.history.length?"<h3>Snapshots</h3>"+state.history.map((h,i)=>`<div class="row"><span>${SEO_CORE.esc(h.at.slice(0,16).replace("T"," "))} — <strong>${h.score}/100</strong> ${SEO_CORE.esc(h.title||"")}</span>${i<state.history.length-1?`<span class="mut">${h.score-state.history[i+1].score>=0?"+":""}${h.score-state.history[i+1].score} vs previous</span>`:""}</div>`).join(""):'<p class="mut">No snapshots yet — save one, improve the page, save another and watch the delta.</p>'}
+$("exportBtn").onclick=()=>download("seo-steroid-project.json",JSON.stringify({...collect(),history:state.history},null,2),"application/json");
+$("importFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>2e6){$("status").textContent="Import refused: file over 2 MB.";return}
+  try{const data=JSON.parse(await f.text());if(typeof data!=="object"||!data)throw 0;state.history=Array.isArray(data.history)?data.history.slice(0,30):[];apply(data);renderHistory();runAudit();$("status").textContent="Project imported."}catch(err){$("status").textContent="Import failed: not a valid SEO Steroid JSON file."}};
+$("reportBtn").onclick=()=>{if(!lastResult)runAudit();download("seo-report.md",SEO_CORE.reportMarkdown(collect(),lastResult),"text/markdown")};
+$("copyReportBtn").onclick=async()=>{if(!lastResult)runAudit();await navigator.clipboard.writeText(SEO_CORE.reportMarkdown(collect(),lastResult));$("status").textContent="Report copied."};
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter")runAudit()});
+if(state.title||state.body)apply(state);else refresh();
+renderHistory();
+</script>
+</body>
+</html>
