@@ -2,7 +2,10 @@
 
 ![SEO Steroid hero](assets/hero.svg)
 
-**Audit any page, fix it, rank better — a complete on-page SEO engine in one free file.**
+**Audit the page before you publish it, not after it fails to rank.**
+
+> Proof: a 0–100 score across title, meta, headings, content, technical and social checks, with SERP pixel-width estimates and exact fixes. It cannot guarantee rankings.
+> **Try it: open `index.html`, paste your draft, fix the lowest category first.**
 
 Free forever (MIT) · No account · No build step · No tracking · Your draft never leaves your browser.
 
